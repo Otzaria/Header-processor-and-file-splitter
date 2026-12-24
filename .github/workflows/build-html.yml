@@ -21,20 +21,21 @@ jobs:
           
           # יצירת תג ייחודי שמשלב את התוכן מהקובץ + מספר הריצה של GitHub
           # זה מונע שגיאות אם דחפת קוד פעמיים בלי לעדכן את הקובץ
-          echo "FINAL_TAG=v${VERSION}.${{ github.run_number }}" >> $GITHUB_ENV
-          echo "DISPLAY_NAME=Release ${VERSION} (Build ${{ github.run_number }})" >> $GITHUB_ENV
+          echo "FINAL_TAG=v${VERSION}.${{ github.run_number }}" >> "$GITHUB_ENV"
+          echo "DISPLAY_NAME=Release ${VERSION} (Build ${{ github.run_number }})" >> "$GITHUB_ENV"
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
+          cache: npm
 
       - name: Install Dependencies and Build
         run: |
-          if [ ! -f package.json ]; then npm init -y; fi
-          npm install vite vite-plugin-singlefile --save-dev
-          echo "import { defineConfig } from 'vite'; import { viteSingleFile } from 'vite-plugin-singlefile'; export default defineConfig({ plugins: [viteSingleFile()] });" > vite.config.js
-          npx vite build
+          npm ci
+          npm test
+          npm run lint
+          npm run build
 
       # --- אפשרות 1: יצירת Release (מעודכן עם המשתנים החדשים) ---
       - name: Create Release and Upload Asset
@@ -54,5 +55,5 @@ jobs:
         if: github.ref != 'refs/heads/main'
         uses: actions/upload-artifact@v4
         with:
-          name: build-output-${{ github.ref_name }}
+          name: build-output-${{ github.run_id }}-${{ github.run_attempt }}
           path: dist/index.html
